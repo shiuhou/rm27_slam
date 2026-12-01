@@ -1,4 +1,15 @@
-# SLAM baseline and status — 2026-10-13 publication
+# SLAM baseline and status
+
+## 当前方向 — 2026-11-26 文件对齐
+
+RK3576 是唯一现行机载平台；本仓库负责局部地图、失锁后重定位和地图辅助搜索，
+连续 Camera＋IMU 估计由 VIO 负责。需求与顺序见
+[SPEC](../.agents/docs/SPEC.md) 和 [ROADMAP](../.agents/docs/ROADMAP.md)。
+现有程序与保存结果尚未证明 RK3576 完整 SLAM、局部地图恢复或真实重定位能力；
+相应能力维持 UNVERIFIED / NOT_RUN。此次仅核对文档及现有源文件，未重跑后端或测试。
+
+以下是 **2026-10-13 发布快照**；MaixCAM2/M3C 数字、旧板操作建议和当时未知项
+保留其原始范围，不构成当前部署计划，也不能推定现有 RK3576 开发板完全未经使用。
 
 ## 历史 VERIFIED
 

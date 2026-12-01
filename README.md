@@ -1,6 +1,52 @@
-# RM27 SLAM · MaixCAM2 research starter
+# RM27 SLAM · map recovery research
 
-这是视觉组独立研究 **MaixCAM2 上的单目 SLAM** 的起步仓库。
+## PDF-aligned current scope (2026-10-30)
+
+Research source: `RM27 无人机组开发文档 (2).pdf`, SHA-256
+`d4526f85248623ada0a7c64e120184c8b6838dae215593ea034ee6e8825c437e`.
+The current research goal is for a UAV to identify a fixed target armor plate
+through vision, then make controlled contact with a designated underside pad at a
+prescribed attitude relative to the plate. The mission includes separation,
+recovery of stable flight and state estimation, and visual reacquisition for
+repeated contact in one sortie.
+As of 2026-11-11, RK3576 is the sole active RM27 onboard platform.
+M3C is retired from development and deployment; its source, data, and validation
+records remain historical references. Platform acceptance requires RK3576 evidence.
+M3C, MaixCAM2/MaixCDK and AXMODEL platform content, including later author
+updates, is historical material (2026-11-23), not a current development or
+waiting dependency. Imported sources and historical evidence stay byte-identical.
+Return-to-dock and precision landing below belong to historical baselines, not the
+new season's mandatory deliverables. Traditional/RL allocation remains a research
+choice. Detailed algorithms/hardware tasks are scheduled separately by the user.
+
+Component responsibility: Local-map recovery, relocalization and map-assisted fixed-base search research, which can proceed offline alongside VIO. Existing MaixCAM2 monocular code remains a baseline, not RK3576 deployment or metric-pose qualification.
+
+The original cross-repo interface batch was synthetic/offline only. The JSONL
+endpoint below retains that scope; current research work requires its own
+explicit task and evidence. The root repository coordinates integration.
+
+Integration source when in the parent checkout: [../../docs/INTEGRATION.md](../../docs/INTEGRATION.md). The local `interface_worker.py` is a JSONL test endpoint; it does not qualify the underlying estimator/controller.
+
+## Local cross-process interface contract
+
+Run `python -u -m interface_worker` from this repository's root using its isolated
+Python environment. Input/output is one JSON object per line; stderr is diagnostic.
+Envelope: `version: 1`, `source: coordinator`, increasing integer `seq`,
+`input_kind: synthetic`, `kind`, and object `payload`. `kind: hello`, payload `{}`
+returns actual loaded source paths and dependency versions. Replies echo kind/seq,
+identify this component, and contain `ok` with payload or typed error. Other input
+provenance labels are intentionally refused by this synthetic acceptance endpoint.
+The application schema below is owned by this repo; JSONL is not the final vehicle bus.
+
+`kind: localization` accepts/returns the native schema v2 `LocalizationEstimate`
+through `from_dict(...).to_dict()`. Unknown monocular scale and relocalizing/invalid
+states remain explicit; they are serializable but may be refused by flight adapters.
+It does not run a SLAM backend, compute a map correction or claim relocalization.
+Python stdlib only. Native contract: `rm27/perception/vision/localization/schema.py`.
+
+
+当前研究方向是 RK3576 场景下的局部地图、失锁重定位及地图辅助基地搜索。
+现有实现来自 **MaixCAM2 上的单目 SLAM** 起步基线，以下说明其历史入口与能力。
 复用既有 RM27 相机标定、Stella / ORB-SLAM3 adapter、轨迹评估与板端稀疏跟踪测试。
 它不是已经移植、验收完成的 SLAM APP；不包含飞控控制程序。
 
@@ -11,10 +57,10 @@ cd rm27_slam
 
 ## 从哪里开始
 
-1. [MaixCAM2 起步步骤](docs/MAIXCAM2_START.md)：先固定录像回放，再尝试完整后端，最后接实时相机。
-2. [板端前端测速工具](tools/maixcam2/README.md)：原样保留的 C++ KLT 和新便携灰度准备工具。
-3. [历史结果与边界](docs/STATUS.md)：明确区分成功、失败、未验证，避免重复之前的误判。
-4. [交接](HANDOFF.md)、[导入来源](docs/PROVENANCE.md)、[新仓库验证](docs/VALIDATION.md)。
+1. 当前 [需求](.agents/docs/SPEC.md)、[设计](.agents/docs/DESIGN.md) 与 [路线](.agents/docs/ROADMAP.md)：RK3576 局部地图／重定位方向，尚无本仓库的实板完整 SLAM／重定位验收结果。
+2. [结果与边界](docs/STATUS.md)：当前未验证项与历史实测分别记录。
+3. [历史 MaixCAM2 起步步骤](docs/MAIXCAM2_START.md) 和 [板端前端测速工具](tools/maixcam2/README.md)：保留原平台路线与 KLT 证据，不能作为当前 RK3576 部署步骤。
+4. [历史发布交接](HANDOFF.md)、[导入来源](docs/PROVENANCE.md)、[原发布的软件验证](docs/VALIDATION.md)。
 
 ## 这次带来了什么
 
@@ -29,7 +75,7 @@ cd rm27_slam
 
 原有共用 localization 包按字节保留，包含少量 OpenVINS 接口文件以维持完整依赖边界。
 本仓库的研究入口是单目 Stella / ORB，不发布 VIO 主线的 ROS2 构建、PX4/UART 控制器或 IMU 实验。
-当前 VIO 主线继续留在 [rm27_slam-vio](https://github.com/shiuhou/rm27_slam-vio)，两仓库 push 不会互相同步。
+当前连续状态估计由独立 `rm27_vio` 负责；旧 `rm27_slam-vio` 名称属于来源历史。两仓库不会自动同步。
 
 ## 主机软件测试
 
@@ -57,3 +103,28 @@ PX4 固件/参数和完整原始实验日志均未发布。部分历史报告链
 不改驱动/固件，也不把目标识别或 KLT 跟踪当作完整 SLAM。
 
 外部算法与 SDK 的来源、许可证和固定版本见 [PROVENANCE](docs/PROVENANCE.md)。
+
+
+## Shared real-camera test videos
+
+[Shared video catalog](data/shared_vision/README.md) provides four user-supplied
+real drone-camera MP4 fixtures, hashes, reported capture settings, decoding checks
+and replay instructions. `data/shared_vision/` is a relative link to the shared
+RM27 dataset, with one physical copy; videos are local data, not included in a
+standalone clone. Keep derived test outputs separate from these inputs. See the
+catalog for exposure-mapping and synchronized-IMU/timestamp limitations.
+
+## Shared M3C and MaixCAM2 board references
+
+[Shared board catalog](data/shared_m3c_board/README.md) provides the user-supplied
+M3C/MaixCAM2 schematics and 3D/mechanical files, with a SHA-256 manifest.
+Use `data/shared_m3c_board/raw/` from this checkout; all local aliases share one
+physical collection. Match the document to the actual board revision. Raw files
+are local references supplied separately from Git clones; see the catalog for paths.
+
+## Shared RM27 aircraft model
+
+The current shared simulation aircraft is **ASM2 v1.0.0 (142 g)**.
+For new MuJoCo work, use the **v0.1.0 collision proxy** from the
+[shared aircraft catalog](data/shared_aircraft/README.md).
+Existing experiments retain their pinned model and configuration.
